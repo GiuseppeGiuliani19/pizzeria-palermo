@@ -1,0 +1,13 @@
+{% extends 'pizzeria/base.html' %}
+{% block title %}Privacy · {{ locale.name }}{% endblock %}
+{% block content %}<article class="narrow"><h1>Informativa sulla privacy</h1>
+<p>Titolare del trattamento: {{ locale.name }}, {{ locale.address }}, {{ locale.city }}{% if locale.email %}, <a href="mailto:{{ locale.email }}">{{ locale.email }}</a>{% endif %}.</p>
+<h2>Quali dati usiamo e perché</h2>
+<ul><li><strong>Prenotazioni:</strong> nome, telefono, email se la indichi, giorno, ora, persone e note. Servono a tenerti il tavolo e a contattarti. Registriamo anche se una prenotazione non è stata rispettata.</li>
+<li><strong>Messaggi:</strong> nome, contatto e testo, per risponderti.</li>
+<li><strong>Recensioni:</strong> nome, voto e testo, che diventano pubblici dopo l’approvazione.</li>
+<li><strong>Sicurezza:</strong> un codice ricavato dal tuo indirizzo di rete, conservato al massimo pochi giorni, per bloccare gli invii automatici.</li></ul>
+<p>Nelle note evita di scrivere dati sulla salute: per le allergie parla con il personale.</p>
+<h2>Per quanto tempo</h2><p>Dopo {{ locale.retention_months }} mes{{ locale.retention_months|pluralize:'e,i' }} togliamo nome e contatti dalle prenotazioni e cancelliamo i messaggi.</p>
+<h2>Cookie</h2><p>Solo cookie tecnici, necessari per inviare i moduli e per l’accesso dello staff. Nessun cookie pubblicitario o di statistica.</p>
+<h2>I tuoi diritti</h2><p>Puoi chiederci di vedere, correggere o cancellare i tuoi dati ai contatti qui sopra e, se serve, rivolgerti al Garante per la protezione dei dati personali.</p></article>{% endblock %}

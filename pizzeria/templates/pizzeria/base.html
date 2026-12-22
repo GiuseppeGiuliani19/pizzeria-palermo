@@ -1,0 +1,48 @@
+{% load static pizzeria_tags %}<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ locale.name }}{% endblock %}</title>
+  <meta name="description" content="{% block description %}{{ locale.name }}, {{ locale.city }}. {{ locale.tagline }}{% endblock %}">
+  <meta property="og:title" content="{{ locale.name }}">
+  <meta property="og:description" content="{{ locale.tagline }}">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#a8321f">
+  <link rel="icon" href="{% static 'img/icona.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<a class="skip" href="#contenuto">Vai al contenuto</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="{% url 'home' %}">{{ locale.name }}</a>
+    <nav aria-label="Principale">
+      {% url 'menu' as u %}<a href="{{ u }}"{% if request.path == u %} aria-current="page"{% endif %}>Menù</a>
+      {% url 'reviews' as u %}<a href="{{ u }}"{% if request.path == u %} aria-current="page"{% endif %}>Recensioni</a>
+      {% url 'contacts' as u %}<a href="{{ u }}"{% if request.path == u %} aria-current="page"{% endif %}>Contatti</a>
+      <a class="button small" href="{% url 'book' %}">Prenota</a>
+    </nav>
+  </div>
+</header>
+{% block hero %}{% endblock %}
+<main id="contenuto" class="wrap">
+  {% include 'pizzeria/_messages.html' %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="bottom">
+  <div class="wrap columns">
+    <div><strong>{{ locale.name }}</strong><br>{{ locale.address }}<br>{{ locale.city }}</div>
+    <div>{% if locale.phone %}<a href="tel:{{ locale.phone_link }}">{{ locale.phone }}</a><br>{% endif %}
+      {% if locale.whatsapp %}<a href="{{ locale.whatsapp_link }}" rel="noopener">WhatsApp</a><br>{% endif %}
+      {% if locale.email %}<a href="mailto:{{ locale.email }}">{{ locale.email }}</a><br>{% endif %}
+      {% if locale.instagram %}<a href="{{ locale.instagram }}" rel="noopener">Instagram</a>{% endif %}</div>
+    <div><a href="{% url 'booking_lookup' %}">La mia prenotazione</a><br><a href="{% url 'privacy' %}">Privacy</a><br>
+      <a href="{% url 'dashboard' %}">Area staff</a></div>
+  </div>
+</footer>
+<script src="{% static 'js/site.js' %}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

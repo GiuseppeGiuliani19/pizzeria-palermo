@@ -1,0 +1,2 @@
+{% extends 'gestione/base.html' %}{% block title %}Elimina{% endblock %}
+{% block content %}<h1>Eliminare?</h1><form method="post" class="card narrow">{% csrf_token %}<p>Stai per eliminare {{ kind }}: <strong>{{ item }}</strong>. Non si può annullare.</p><p class="buttons"><button class="danger">Elimina</button> <a href="{{ back }}">No, torna indietro</a></p></form>{% endblock %}

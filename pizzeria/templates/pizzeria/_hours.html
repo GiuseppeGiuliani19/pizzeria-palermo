@@ -1,0 +1,4 @@
+<table class="hours"><tbody>{% for day, ranges in week_hours %}
+<tr><th scope="row">{{ day }}</th><td>{% for hours in ranges %}{{ hours.opens|date:'H:i' }}–{{ hours.closes|date:'H:i' }}{% if not forloop.last %}, {% endif %}{% empty %}chiuso{% endfor %}</td></tr>{% endfor %}
+</tbody></table>
+{% for closure in closures %}<p class="muted">Chiuso {% if closure.start == closure.end %}{{ closure.start|date:'l j F'|lower }}{% else %}dal {{ closure.start|date:'j F'|lower }} al {{ closure.end|date:'j F'|lower }}{% endif %}{% if closure.reason %}: {{ closure.reason }}{% endif %}</p>{% endfor %}

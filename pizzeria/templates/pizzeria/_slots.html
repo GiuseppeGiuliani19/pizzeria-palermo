@@ -1,0 +1,8 @@
+{% if query_errors %}{% for field, errors in query_errors.items %}{% for error in errors %}<p class="notice error" role="alert">{{ error }}</p>{% endfor %}{% endfor %}
+{% elif not locale.booking_enabled %}<p class="notice error">Le prenotazioni online sono sospese: chiamaci al telefono.</p>
+{% elif closure %}<p class="notice">{{ day|date:'l j F'|lower|capfirst }} siamo chiusi{% if closure.reason %}: {{ closure.reason }}{% endif %}. Scegli un altro giorno.</p>
+{% elif not day or not covers %}<p class="muted">Scegli giorno e persone per vedere gli orari.</p>
+{% elif not slots %}<p class="notice">{{ day|date:'l'|lower|capfirst }} siamo chiusi. Scegli un altro giorno.</p>
+{% else %}<fieldset class="slots"><legend>Orari di {{ day|date:'l j F'|lower }} per {{ covers }} person{{ covers|pluralize:'a,e' }}</legend>
+{% if not any_slot %}<p class="notice">Nessun orario libero per questo giorno: provane un altro o chiamaci.</p>{% endif %}
+<div>{% for slot in slots %}<label class="slot"><input type="radio" name="time" value="{{ slot.time|date:'H:i' }}" required{% if not slot.available %} disabled{% elif chosen == slot.time|date:'H:i' %} checked{% endif %}><span>{{ slot.time|date:'H:i' }}{% if slot.available and slot.free < 9 %}<small>ultimi {{ slot.free }}</small>{% endif %}</span></label>{% endfor %}</div></fieldset>{% endif %}

@@ -1,0 +1,9 @@
+{% extends 'gestione/base.html' %}{% block title %}Prenotazioni{% endblock %}
+{% block content %}<div class="heading"><h1>{% if query %}Risultati per «{{ query }}»{% else %}{{ day|date:'l j F Y'|lower|capfirst }}{% endif %}</h1><a class="button" href="{% url 'booking_new' %}?giorno={{ day|date:'Y-m-d' }}">Nuova prenotazione</a></div>
+{% if closure and not query %}<p class="notice error">Giorno di chiusura{% if closure.reason %}: {{ closure.reason }}{% endif %}</p>{% endif %}
+<form method="get" class="card row noprint"><div class="field"><label for="giorno">Giorno</label><input id="giorno" type="date" name="giorno" value="{{ day|date:'Y-m-d' }}"></div>
+<div class="field"><label for="stato">Stato</label><select id="stato" name="stato"><option value="">Tutti</option>{% for value, label in statuses %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+<div class="field"><label for="q">Cerca in tutti i giorni</label><input id="q" type="search" name="q" value="{{ query }}" placeholder="nome, telefono o codice"></div><button>Mostra</button></form>
+<p class="noprint buttons">{% if not query %}<a href="?giorno={{ before|date:'Y-m-d' }}">← Giorno prima</a> <a href="?giorno={{ today|date:'Y-m-d' }}">Oggi</a> <a href="?giorno={{ after|date:'Y-m-d' }}">Giorno dopo →</a>{% endif %} <a href="{% url 'manage_bookings_csv' %}{% querystring page=None %}">Scarica CSV</a> <button class="link" type="button" data-print>Stampa</button></p>
+<p>{{ page.paginator.count }} prenotazion{{ page.paginator.count|pluralize:'e,i' }}, {{ covers }} person{{ covers|pluralize:'a,e' }} attese o arrivate.</p>
+{% include 'gestione/_bookings.html' with rows=page.object_list show_date=query %}{% include 'pizzeria/_pages.html' %}{% endblock %}

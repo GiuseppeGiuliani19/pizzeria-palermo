@@ -1,0 +1,4 @@
+{% extends 'gestione/base.html' %}{% block title %}Messaggi{% endblock %}
+{% block content %}<h1>Messaggi</h1>{% for message in page %}<article class="card"><p><strong>{{ message.name }}</strong>, {{ message.contact }}, {{ message.created_at|date:'d/m/Y H:i' }}{% if not message.read %} <span class="tag red">nuovo</span>{% endif %}</p><p class="text">{{ message.text|linebreaksbr }}</p>
+<form method="post" action="{% url 'message_read' message.pk %}" class="buttons">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="ghost" name="read" value="{{ message.read|yesno:'0,1' }}">{{ message.read|yesno:'Segna da leggere,Segna letto' }}</button> <a href="{% url 'manage_delete' 'messaggio' message.pk %}">Elimina</a></form></article>
+{% empty %}<p>Nessun messaggio.</p>{% endfor %}{% include 'pizzeria/_pages.html' %}{% endblock %}

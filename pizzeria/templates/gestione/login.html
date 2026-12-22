@@ -1,0 +1,2 @@
+{% extends 'gestione/base.html' %}{% block title %}Accesso{% endblock %}
+{% block content %}<h1>Accesso dello staff</h1><form method="post" class="card narrow">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">{% include 'pizzeria/_fields.html' %}<button>Entra</button></form><p><a href="{% url 'home' %}">Torna al sito</a></p>{% endblock %}

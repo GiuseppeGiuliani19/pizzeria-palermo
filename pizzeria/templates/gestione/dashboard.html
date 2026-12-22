@@ -1,0 +1,9 @@
+{% extends 'gestione/base.html' %}{% block title %}Oggi{% endblock %}
+{% block content %}<div class="heading"><h1>{{ today|date:'l j F'|lower|capfirst }}</h1><a class="button" href="{% url 'booking_new' %}?giorno={{ today|date:'Y-m-d' }}">Nuova prenotazione</a></div>
+<div class="stats"><div class="card"><strong>{{ bookings|length }}</strong> prenotazioni oggi</div><div class="card"><strong>{{ covers }}</strong> persone attese oggi</div>
+<a class="card" href="{% url 'manage_reviews' %}?stato=attesa"><strong>{{ new_reviews }}</strong> recensioni da leggere</a><a class="card" href="{% url 'manage_messages' %}"><strong>{{ new_messages }}</strong> messaggi nuovi</a></div>
+{% if pending %}<section><h2>Da confermare</h2>{% include 'gestione/_bookings.html' with rows=pending show_date=True %}</section>{% endif %}
+<section><h2>Oggi</h2>{% include 'gestione/_bookings.html' with rows=bookings show_date=False %}</section>
+{% if load %}<section class="card"><h2>Persone sedute, ora per ora</h2><div class="bars">{% for hour in load %}<label>{{ hour.label }} <meter min="0" max="{{ seats }}" value="{{ hour.covers }}">{{ hour.covers }}</meter> {{ hour.covers }} su {{ seats }}</label>{% endfor %}</div></section>{% endif %}
+<section class="card"><h2>Ultimi 30 giorni</h2><p>{{ month.bookings }} prenotazioni, {{ month.covers }} persone venute{% if month.no_show is not None %}, {{ month.no_show }}% di mancati arrivi{% endif %}.</p>
+<div class="bars">{% for day, covers in weekdays %}<label>{{ day }} <meter min="0" max="{{ weekday_max }}" value="{{ covers }}">{{ covers }}</meter> {{ covers }}</label>{% endfor %}</div></section>{% endblock %}

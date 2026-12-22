@@ -1,0 +1,6 @@
+{% extends 'gestione/base.html' %}{% block title %}Orari e chiusure{% endblock %}
+{% block content %}<h1>Orari e chiusure</h1><p class="muted">Per pranzo e cena aggiungi due righe con lo stesso giorno. Se chiudi dopo mezzanotte scrivi l’ora vera, per esempio 19:00 e 00:30.</p>
+<form method="post" class="card">{% csrf_token %}{{ formset.management_form }}{% for error in formset.non_form_errors %}<p class="notice error" role="alert">{{ error }}</p>{% endfor %}
+{% for form in formset %}<div class="row hours-row">{% for error in form.non_field_errors %}<p class="notice error" role="alert">{{ error }}</p>{% endfor %}{% for field in form.visible_fields %}<div class="field{% if field.name == 'DELETE' %} check{% endif %}">{{ field.errors }}{{ field.label_tag }}{{ field }}</div>{% endfor %}{% for field in form.hidden_fields %}{{ field }}{% endfor %}</div>{% endfor %}<button>Salva gli orari</button></form>
+<h2>Ferie e chiusure</h2>{% for closure in closures %}<p>{{ closure.start|date:'j F Y'|lower }} – {{ closure.end|date:'j F Y'|lower }} {{ closure.reason }} <a href="{% url 'manage_delete' 'chiusura' closure.pk %}">Elimina</a></p>{% empty %}<p>Nessuna chiusura in programma.</p>{% endfor %}
+<form method="post" class="card narrow">{% csrf_token %}{% include 'pizzeria/_fields.html' with form=closure_form %}<button>Aggiungi la chiusura</button></form>{% endblock %}

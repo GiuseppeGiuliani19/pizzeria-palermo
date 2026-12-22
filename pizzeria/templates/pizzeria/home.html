@@ -1,0 +1,20 @@
+{% extends 'pizzeria/base.html' %}{% load static pizzeria_tags %}
+{% block head %}{% url 'menu' as menu_path %}{% structured_data locale week_hours request.scheme|add:'://'|add:request.get_host|add:menu_path request.build_absolute_uri %}{% endblock %}
+{% block hero %}<section class="hero"><div class="wrap">
+  <div><p class="eyebrow">{{ locale.city }}</p><h1>{{ locale.name }}</h1><p class="lead">{{ locale.tagline }}</p>
+    <p class="buttons"><a class="button" href="{% url 'book' %}">Prenota un tavolo</a> <a class="button ghost" href="{% url 'menu' %}">Guarda il menù</a></p>
+    <p>{% include 'pizzeria/_open.html' %}</p></div>
+  <img src="{% static 'img/pizza.svg' %}" alt="" width="380" height="380">
+</div></section>{% endblock %}
+{% block content %}
+{% if locale.story %}<section class="story"><h2>Chi siamo</h2>{{ locale.story|linebreaks }}</section>{% endif %}
+{% if featured %}<section><h2>Da provare</h2><div class="grid">
+  {% for dish in featured %}<article class="card"><h3>{{ dish.name }}</h3><p>{{ dish.description }}</p><p class="price">{{ dish.price|euro }}</p></article>{% endfor %}
+</div><p><a href="{% url 'menu' %}">Tutto il menù con allergeni e prezzi →</a></p></section>{% endif %}
+{% if reviews %}<section><h2>Dicono di noi</h2>
+  <p>{{ rating.average|floatformat:1 }} su 5, media di {{ rating.count }} recension{{ rating.count|pluralize:'e,i' }}</p>
+  <div class="grid">{% for review in reviews %}{% include 'pizzeria/_review.html' %}{% endfor %}</div>
+  <p><a href="{% url 'reviews' %}">Leggi tutte o scrivi la tua →</a></p></section>{% endif %}
+<section class="columns"><div><h2>Orari</h2>{% include 'pizzeria/_hours.html' %}</div>
+  <div><h2>Dove siamo</h2><p>{{ locale.address }}<br>{{ locale.city }}</p><p><a href="{% url 'contacts' %}">Contatti e mappa →</a></p></div></section>
+{% endblock %}

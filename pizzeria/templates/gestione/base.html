@@ -1,0 +1,11 @@
+{% load static %}<!doctype html>
+<html lang="it">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+  <title>{% block title %}Gestione{% endblock %} · {{ locale.name }}</title>
+  <link rel="icon" href="{% static 'img/icona.svg' %}" type="image/svg+xml"><link rel="stylesheet" href="{% static 'css/site.css' %}"></head>
+<body class="staff"><a class="skip" href="#contenuto">Vai al contenuto</a>
+<header class="top"><div class="wrap"><a class="brand" href="{% url 'dashboard' %}">Gestione</a>
+{% if user.is_staff %}<nav aria-label="Gestione"><a href="{% url 'manage_bookings' %}">Prenotazioni</a><a href="{% url 'manage_menu' %}">Menù e prezzi</a><a href="{% url 'manage_reviews' %}">Recensioni</a><a href="{% url 'manage_messages' %}">Messaggi</a><a href="{% url 'manage_hours' %}">Orari</a><a href="{% url 'manage_settings' %}">Impostazioni</a><a href="{% url 'home' %}">Sito</a>
+<form method="post" action="{% url 'manage_logout' %}">{% csrf_token %}<button class="link">Esci</button></form></nav>{% endif %}</div></header>
+<main id="contenuto" class="wrap">{% include 'pizzeria/_messages.html' %}{% block content %}{% endblock %}</main>
+<script src="{% static 'js/site.js' %}" defer></script></body></html>

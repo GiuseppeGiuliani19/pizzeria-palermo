@@ -1,0 +1,6 @@
+{% load pizzeria_tags %}<article class="card review">
+  <p class="stars" role="img" aria-label="{{ review.rating }} su 5">{{ review.rating|stars }}</p>
+  <p class="text">{{ review.text|linebreaksbr }}</p>
+  <p class="muted">{{ review.name }}, {{ review.created_at|date:'F Y'|lower }}{% if review.verified %} <span class="tag green">Visita verificata</span>{% endif %}</p>
+  {% if review.reply %}<p class="reply"><strong>Risposta del locale:</strong> {{ review.reply|linebreaksbr }}</p>{% endif %}
+</article>

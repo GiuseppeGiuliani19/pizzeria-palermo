@@ -1,0 +1,10 @@
+{% extends 'pizzeria/base.html' %}{% load pizzeria_tags %}
+{% block title %}Recensioni · {{ locale.name }}{% endblock %}
+{% block content %}<h1>Recensioni</h1>
+{% if rating.count %}<section class="card rating"><div><p class="big">{{ rating.average|floatformat:1 }}</p><p class="stars" aria-hidden="true">{{ rating.average|stars }}</p><p class="muted">{{ rating.count }} recension{{ rating.count|pluralize:'e,i' }}</p></div>
+  <div class="bars">{% for stars, number in rating.rows %}<label>{{ stars }} ★ <meter min="0" max="{{ rating.count }}" value="{{ number }}">{{ number }}</meter> {{ number }}</label>{% endfor %}</div></section>
+  <div class="grid">{% for review in page %}{% include 'pizzeria/_review.html' %}{% endfor %}</div>{% include 'pizzeria/_pages.html' %}
+{% else %}<p>Ancora nessuna recensione: scrivi la prima.</p>{% endif %}
+<section id="scrivi"><h2>Scrivi una recensione</h2>
+<form method="post" action="#scrivi" class="card narrow">{% csrf_token %}{% include 'pizzeria/_fields.html' %}<button>Invia</button></form>
+<p class="muted small narrow">Come funzionano: lo staff legge ogni recensione prima di pubblicarla, per escludere insulti, spam e dati personali; quelle critiche si pubblicano come le altre. «Visita verificata» indica che chi scrive ha usato il codice di una prenotazione con cui è stato da noi. Per le altre non possiamo verificare la visita.</p></section>{% endblock %}

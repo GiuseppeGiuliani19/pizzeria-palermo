@@ -1,0 +1,25 @@
+{% extends 'pizzeria/base.html' %}{% load static pizzeria_tags %}
+{% block title %}Menù · {{ locale.name }}{% endblock %}
+{% block content %}<h1>Menù</h1>
+{% if categories %}
+<nav class="chips" aria-label="Categorie">{% for category in categories %}<a href="#categoria-{{ category.pk }}">{{ category.name }}</a>{% endfor %}</nav>
+<form id="filtri" class="card filters" hidden role="search">
+  <div class="field"><label for="cerca">Cerca un piatto o un ingrediente</label><input id="cerca" type="search"></div>
+  <label class="inline"><input type="checkbox" id="vegetariano"> Solo vegetariano</label>
+  <details><summary>Nascondi i piatti che contengono…</summary><div class="allergens">
+    {% for code, name in allergens %}<label class="inline"><input type="checkbox" name="allergene" value="{{ code }}"> {{ name }}</label>{% endfor %}</div></details>
+  <p id="risultati" class="muted" aria-live="polite"></p>
+</form>
+{% for category in categories %}<section class="category" id="categoria-{{ category.pk }}"><h2>{{ category.name }}</h2>
+  {% if category.description %}<p class="muted">{{ category.description }}</p>{% endif %}
+  <ul class="dishes">{% for dish in category.dishes.all %}<li data-allergens="{{ dish.allergens|join:',' }}" data-vegetarian="{{ dish.vegetarian|yesno:'1,0' }}">
+    <div class="dish-head"><h3>{{ dish.name }}</h3><span class="price">{{ dish.price|euro }}</span></div>
+    {% if dish.description %}<p>{{ dish.description }}</p>{% endif %}
+    <p class="muted small">{% if dish.vegetarian %}<span class="tag green">Vegetariano</span> {% endif %}{% if dish.spicy %}<span class="tag red">Piccante</span> {% endif %}{% if dish.frozen %}<span class="tag">* Surgelato</span> {% endif %}Allergeni: {{ dish.allergen_names|join:', '|default:'nessuno dichiarato' }}</p></li>{% endfor %}</ul></section>{% endfor %}
+<section class="card"><h2>Allergeni e prodotti surgelati</h2>
+  <p>Indichiamo i 14 allergeni previsti dal Regolamento UE 1169/2011. In cucina si lavorano tutti gli ingredienti: non possiamo escludere tracce. Se hai un’allergia o un’intolleranza avvisa sempre il personale prima di ordinare.</p>
+  <p>* Il piatto può contenere prodotti surgelati all’origine.</p>
+  {% if locale.cover_charge %}<p>Coperto: {{ locale.cover_charge|euro }} a persona.</p>{% endif %}</section>
+{% else %}<p>Il menù è in aggiornamento: chiamaci per sapere cosa c’è oggi.</p>{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/menu.js' %}" defer></script>{% endblock %}

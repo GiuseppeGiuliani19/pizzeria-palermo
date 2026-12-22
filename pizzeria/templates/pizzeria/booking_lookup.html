@@ -1,0 +1,4 @@
+{% extends 'pizzeria/base.html' %}
+{% block title %}Ritrova la prenotazione · {{ locale.name }}{% endblock %}
+{% block content %}<h1>Ritrova la prenotazione</h1>
+<form method="post" class="card narrow">{% csrf_token %}{% include 'pizzeria/_fields.html' %}<button>Cerca</button></form>{% endblock %}

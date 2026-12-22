@@ -1,0 +1,3 @@
+{% extends 'gestione/base.html' %}{% block title %}QR per i tavoli{% endblock %}
+{% block content %}<section class="qr"><h1>{{ locale.name }}</h1><p class="lead">Inquadra per il menù con prezzi e allergeni</p><img src="{{ image }}" alt="Codice QR del menù" width="320" height="320"><p>{{ url }}</p></section>
+<p class="noprint"><button type="button" data-print>Stampa</button> Il codice porta all’indirizzo scritto qui sopra: stampalo dal sito pubblicato, non dal computer di prova.</p>{% endblock %}

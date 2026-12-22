@@ -1,0 +1,14 @@
+{% extends 'pizzeria/base.html' %}
+{% block title %}La tua prenotazione · {{ locale.name }}{% endblock %}
+{% block content %}<h1>La tua prenotazione</h1>
+<section class="card narrow">
+  <p><span class="tag status-{{ booking.status }}">{{ booking.get_status_display }}</span></p>
+  {% if booking.status == 'attesa' %}<p>Abbiamo ricevuto la richiesta. Il tavolo è tenuto da parte, ma manca la nostra conferma: ricontrolla questa pagina tra poco.</p>
+  {% elif booking.status == 'confermata' %}<p>Ti aspettiamo! Conserva il codice: serve per ritrovare la prenotazione.</p>{% endif %}
+  <dl><dt>Codice</dt><dd class="code">{{ booking.code }}</dd><dt>Giorno</dt><dd>{{ booking.date|date:'l j F Y'|lower }}</dd><dt>Ora</dt><dd>{{ booking.time|date:'H:i' }}</dd>
+    <dt>Persone</dt><dd>{{ booking.covers }}</dd><dt>A nome di</dt><dd>{{ booking.name }}</dd>{% if booking.notes %}<dt>Note</dt><dd>{{ booking.notes }}</dd>{% endif %}</dl>
+  {% if booking.can_be_cancelled %}<p><a class="button ghost" href="{% url 'booking_calendar' booking.token %}">Aggiungi al calendario</a></p>
+  <form method="post" action="{% url 'booking_cancel' booking.token %}" data-confirm="Annullare la prenotazione?">{% csrf_token %}<button class="danger">Annulla la prenotazione</button></form>
+  {% elif booking.status == 'arrivata' %}<p>Grazie della visita! <a href="{% url 'reviews' %}#scrivi">Lascia una recensione</a> con il codice {{ booking.code }}.</p>{% endif %}
+  {% if locale.phone %}<p class="muted">Per modifiche: <a href="tel:{{ locale.phone_link }}">{{ locale.phone }}</a></p>{% endif %}
+</section>{% endblock %}

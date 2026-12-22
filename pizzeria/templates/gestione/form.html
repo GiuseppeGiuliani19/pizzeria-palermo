@@ -1,0 +1,3 @@
+{% extends 'gestione/base.html' %}{% load pizzeria_tags %}{% block title %}{{ title }}{% endblock %}
+{% block content %}<h1>{{ title }}</h1><form method="post" class="card narrow">{% csrf_token %}{% include 'pizzeria/_fields.html' %}<p class="buttons"><button>Salva</button> <a href="{{ back }}">Torna indietro</a></p></form>
+{% if history %}<section class="card narrow"><h2>Storico dei prezzi</h2><ul>{% for change in history %}<li>{{ change.created_at|date:'d/m/Y H:i' }}: da {{ change.old|euro }} a {{ change.new|euro }}{% if change.user %} ({{ change.user }}){% endif %}</li>{% endfor %}</ul></section>{% endif %}{% endblock %}

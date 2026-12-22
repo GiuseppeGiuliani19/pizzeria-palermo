@@ -1,0 +1,9 @@
+{% extends 'pizzeria/base.html' %}
+{% block title %}Contatti e orari · {{ locale.name }}{% endblock %}
+{% block content %}<h1>Contatti e orari</h1><p>{% include 'pizzeria/_open.html' %}</p>
+<section class="columns"><div class="card"><h2>Dove siamo</h2><p>{{ locale.address }}<br>{{ locale.city }}</p>
+  {% if locale.address %}<p class="buttons"><a class="button ghost" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query={{ locale.name|add:', '|add:locale.address|add:', '|add:locale.city|urlencode:'' }}">Apri in Google Maps</a> <a class="button ghost" rel="noopener" href="https://www.openstreetmap.org/search?query={{ locale.address|add:', '|add:locale.city|urlencode:'' }}">OpenStreetMap</a></p>{% endif %}
+  <p class="buttons">{% if locale.phone %}<a class="button" href="tel:{{ locale.phone_link }}">Chiama {{ locale.phone }}</a>{% endif %} {% if locale.whatsapp %}<a class="button ghost" href="{{ locale.whatsapp_link }}" rel="noopener">WhatsApp</a>{% endif %}</p></div>
+  <div class="card"><h2>Orari</h2>{% include 'pizzeria/_hours.html' %}</div></section>
+<section><h2>Scrivici</h2><form method="post" class="card narrow">{% csrf_token %}{% include 'pizzeria/_fields.html' %}<button>Invia</button>
+<p class="muted small">Usiamo i tuoi dati solo per risponderti: <a href="{% url 'privacy' %}">informativa</a>. Per un tavolo usa <a href="{% url 'book' %}">Prenota</a>.</p></form></section>{% endblock %}

@@ -1,0 +1,1 @@
+{% for message in messages %}<p class="notice {{ message.tags }}" role="{% if 'error' in message.tags %}alert{% else %}status{% endif %}">{{ message }}</p>{% endfor %}
