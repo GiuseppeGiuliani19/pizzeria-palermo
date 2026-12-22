@@ -52,6 +52,8 @@ Su un server Linux (`gunicorn` non funziona su Windows):
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASSWORD`, `EMAIL_FROM` | Facoltative: email di conferma e avvisi |
 
     python manage.py migrate
+    python manage.py dati_iniziali                         # la prima volta: menù e orari da correggere
+    python manage.py createsuperuser                       # la prima volta: chi entra nel gestionale
     python manage.py collectstatic --noinput
     gunicorn config.wsgi --workers 2
 
