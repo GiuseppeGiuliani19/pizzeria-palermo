@@ -479,6 +479,14 @@ class ManageTests(Base):
         self.assertContains(page, 'Attenzione: più di 5 tentativi')
         self.assertContains(page, 'Tentativi di accesso sospetti')
 
+    def test_typed_names_stay_out_of_the_log(self):
+        self.client.logout()
+        with self.assertLogs('accessi', 'WARNING') as log:
+            for _ in range(6):
+                self.client.post('/gestione/accesso/', {'username': 'PasswordScrittaQui!', 'password': 'no'})
+        self.assertIn('127.0.0.1', log.output[0])
+        self.assertNotIn('PasswordScrittaQui!', ''.join(log.output))
+
     def test_one_ipv6_network_counts_as_one_address(self):
         self.client.logout()
         for n in range(1, 6):  # sempre la stessa connessione, ogni volta con un indirizzo diverso

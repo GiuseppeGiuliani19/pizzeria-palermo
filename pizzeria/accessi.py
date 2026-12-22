@@ -87,7 +87,8 @@ def alert(ip, username):
     if AccessAlert.objects.filter(ip=ip, username=username, created_at__gte=now - WINDOW, pk__lt=new.pk).exists():
         new.delete()  # molte richieste nello stesso istante: basta il primo avviso
         return
-    logger.warning('Più di %s accessi falliti: indirizzo %s, utente %r', LIMIT, ip, username)
+    # Il nome digitato non va nel log: per errore potrebbe essere una password
+    logger.warning('Più di %s accessi falliti: indirizzo %s', LIMIT, ip)
     if not settings.EMAIL_HOST:
         return
     owner = get_user_model().objects.filter(username=username, is_active=True).first()
