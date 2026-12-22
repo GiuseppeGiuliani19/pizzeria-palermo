@@ -9,6 +9,7 @@ a{color:var(--red)}a:hover{color:var(--red-dark)}
 .wrap{max-width:1080px;margin:auto;padding:0 20px}
 .narrow{max-width:620px}
 .skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:#fff;padding:8px;z-index:9}
+.demo{margin:0;padding:8px 20px;background:#1f2937;color:#fff;font-size:15px;line-height:1.4;text-align:center}
 .top{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
 .top .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 20px;padding-top:10px;padding-bottom:10px}
 .brand{font-size:1.3rem;font-weight:700;color:var(--ink);text-decoration:none}

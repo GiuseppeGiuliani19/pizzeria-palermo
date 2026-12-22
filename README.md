@@ -34,6 +34,15 @@ Test: `python manage.py test --parallel`
 - Il personale può superare posti e orari spuntando una casella.
 - Con lo stesso telefono si tengono al massimo 3 prenotazioni online.
 
+## Provarlo online gratis
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/GiuseppeGiuliani19/pizzeria-palermo)
+
+Render chiede due valori: `GESTIONE_PATH`, l'indirizzo segreto del gestionale (almeno 8 tra lettere, numeri e trattini), e `STAFF_PASSWORD`, la password dell'utente `staff`.
+Il gestionale è su `https://<nome>.onrender.com/<GESTIONE_PATH>/accesso/`.
+
+È solo una demo: ogni pagina lo dice, i motori di ricerca non la indicizzano e dopo 15 minuti senza visite il piano gratuito si spegne e cancella prenotazioni e modifiche. Per un locale vero segui la sezione qui sotto, con un disco permanente.
+
 ## Pubblicazione
 
 Su un server Linux (`gunicorn` non funziona su Windows):
@@ -45,6 +54,7 @@ Su un server Linux (`gunicorn` non funziona su Windows):
 | `DJANGO_ALLOWED_HOSTS` | Dominio, per esempio `pizzeria.it` |
 | `DJANGO_CSRF_ORIGINS` | Indirizzo con HTTPS, per esempio `https://pizzeria.it` |
 | `BEHIND_PROXY=1` | Solo se davanti c'è un proxy che imposta `X-Forwarded-For` |
+| `CLIENT_IP_HEADER` | Solo dietro Cloudflare o Render: `CF-Connecting-IP`. Senza, tutti i visitatori sembrano lo stesso indirizzo |
 | `GESTIONE_PATH` | Obbligatoria: indirizzo segreto del gestionale, per esempio `retro-7f3k` |
 | `ADMIN_PATH` | Indirizzo segreto della gestione degli account; senza, è spenta |
 | `ALERT_EMAIL` | Facoltativa: chi riceve gli avvisi sui tentativi di accesso |

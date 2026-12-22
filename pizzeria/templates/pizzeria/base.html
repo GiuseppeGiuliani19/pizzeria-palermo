@@ -15,6 +15,7 @@
 </head>
 <body>
 <a class="skip" href="#contenuto">Vai al contenuto</a>
+{% if demo %}<p class="demo">Sito dimostrativo: questa pizzeria non esiste. Le prenotazioni non sono vere e si cancellano da sole: non scrivere dati personali.</p>{% endif %}
 <header class="top">
   <div class="wrap">
     <a class="brand" href="{% url 'home' %}">{{ locale.name }}</a>

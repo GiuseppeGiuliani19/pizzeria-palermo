@@ -26,6 +26,9 @@ TOO_MANY = 'Troppi tentativi: riprova tra 15 minuti.'
 
 
 def client_ip(request):
+    direct = request.META.get(settings.CLIENT_IP_HEADER, '').strip() if settings.CLIENT_IP_HEADER != 'HTTP_' else ''
+    if direct:
+        return direct[:45]
     if settings.BEHIND_PROXY:
         # L'ultimo valore lo aggiunge il proxy; i precedenti li può inventare il visitatore
         forwarded = request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[-1].strip()

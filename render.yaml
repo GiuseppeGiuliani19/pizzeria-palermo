@@ -1,0 +1,25 @@
+# Demo gratuita su Render: il pulsante nel README legge questo file.
+# Sul piano gratuito il disco si azzera a ogni riavvio: non usarla per una pizzeria vera.
+services:
+  - type: web
+    name: pizzeria-palermo
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py prepara_demo --solo-controlli
+    startCommand: python manage.py prepara_demo && exec gunicorn config.wsgi --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 60
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DEMO
+        value: "1"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: BEHIND_PROXY
+        value: "1"
+      - key: CLIENT_IP_HEADER
+        value: CF-Connecting-IP
+      - key: GESTIONE_PATH # la scegli tu: indirizzo segreto del gestionale
+        sync: false
+      - key: STAFF_PASSWORD # la scegli tu: password dell'utente «staff»
+        sync: false

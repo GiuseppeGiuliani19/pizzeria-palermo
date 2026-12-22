@@ -14,6 +14,11 @@ SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'chiave-solo-per-lo-sviluppo')
 if not DEBUG and SECRET_KEY == 'chiave-solo-per-lo-sviluppo':
     raise RuntimeError('Con DJANGO_DEBUG=0 serve DJANGO_SECRET_KEY')
 ALLOWED_HOSTS = env_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1')
+RENDER_HOST = os.environ.get('RENDER_EXTERNAL_HOSTNAME', '')  # su Render il dominio arriva da solo
+if RENDER_HOST:
+    ALLOWED_HOSTS.append(RENDER_HOST)
+# Sito dimostrativo: avviso su ogni pagina e niente motori di ricerca
+DEMO = os.environ.get('DEMO', '0') == '1'
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -83,8 +88,12 @@ SESSION_COOKIE_AGE = 60 * 60 * 12
 
 # Dietro un proxy (nginx, Render, ...) l'indirizzo del visitatore arriva in X-Forwarded-For
 BEHIND_PROXY = os.environ.get('BEHIND_PROXY', '0') == '1'
+# Se il proxy scrive l'indirizzo in un'intestazione sua, che il visitatore non può falsificare (Cloudflare: CF-Connecting-IP)
+CLIENT_IP_HEADER = 'HTTP_' + os.environ.get('CLIENT_IP_HEADER', '').strip().upper().replace('-', '_')
 # Con HTTPS, per esempio DJANGO_CSRF_ORIGINS=https://pizzeria.it
 CSRF_TRUSTED_ORIGINS = env_list('DJANGO_CSRF_ORIGINS')
+if RENDER_HOST:
+    CSRF_TRUSTED_ORIGINS.append(f'https://{RENDER_HOST}')
 if CSRF_TRUSTED_ORIGINS:
     SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30

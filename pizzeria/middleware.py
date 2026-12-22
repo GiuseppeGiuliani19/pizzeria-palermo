@@ -15,6 +15,8 @@ class SecurityHeaders:
     def __call__(self, request):
         response = self.get_response(request)
         response.headers.setdefault('Content-Security-Policy', CSP)
+        if settings.DEMO:
+            response.headers['X-Robots-Tag'] = 'noindex'
         if request.path.startswith((f'/{settings.STAFF_PATH}/', '/prenotazione/')):
             response.headers['Cache-Control'] = 'no-store'
             response.headers['X-Robots-Tag'] = 'noindex'

@@ -223,6 +223,22 @@ class BookingTests(Base):
         self.assertNotContains(other, 'Troppi invii')
         self.assertFalse(Attempt.objects.filter(key__contains='1.1.1.1').exists())
 
+    @override_settings(BEHIND_PROXY=True, CLIENT_IP_HEADER='HTTP_CF_CONNECTING_IP')
+    def test_throttle_uses_the_cloudflare_address(self):
+        proxy = {'HTTP_X_FORWARDED_FOR': '9.9.9.9, 10.0.0.1'}  # uguale per tutti: è l'indirizzo del proxy
+        for _ in range(5):
+            self.client.post('/prenotazione/', {'code': 'A', 'phone': '3331234567'}, HTTP_CF_CONNECTING_IP='1.1.1.1', **proxy)
+        for ip, stopped in (('1.1.1.1', True), ('2.2.2.2', False)):
+            page = self.client.post('/prenotazione/', {'code': 'A', 'phone': '3331234567'}, HTTP_CF_CONNECTING_IP=ip, **proxy)
+            self.assertEqual('Troppi invii' in page.content.decode(), stopped, ip)
+
+    def test_demo_says_so_and_stays_out_of_search_engines(self):
+        for demo in (False, True):
+            with override_settings(DEMO=demo):
+                page = self.client.get('/')
+                self.assertEqual('Sito dimostrativo' in page.content.decode(), demo)
+                self.assertEqual(page.headers.get('X-Robots-Tag'), 'noindex' if demo else None)
+
     def test_calendar_file(self):
         Locale.objects.update(name='Pizza, sfincione; e basta', address='Via lunghissima ' + 'è' * 60)
         booking = self.make()
@@ -542,3 +558,30 @@ class CommandTests(Base):
         old.refresh_from_db()
         recent.refresh_from_db()
         self.assertEqual((old.phone, old.notes, recent.name), ('', '', 'Anna'))
+
+
+class DemoTests(TestCase):
+    def run_demo(self, path='forno-segreto-42', password='Lievito-Madre-7319', demo=True, **options):
+        with override_settings(DEMO=demo, STAFF_PATH=path), mock.patch.dict(os.environ, {'STAFF_PASSWORD': password}):
+            call_command('prepara_demo', stdout=io.StringIO(), **options)
+
+    def test_ready_and_repeatable(self):
+        self.run_demo(solo_controlli=True)
+        self.assertFalse(User.objects.exists() or Category.objects.exists())
+        self.run_demo()
+        dishes, hashed = Dish.objects.count(), User.objects.get().password
+        self.run_demo()
+        user = User.objects.get()
+        self.assertEqual((Dish.objects.count(), user.password), (dishes, hashed))
+        self.assertTrue(user.is_staff and user.check_password('Lievito-Madre-7319'))
+        self.assertFalse(user.is_superuser)
+        self.assertTrue(Booking.objects.exists())
+        self.run_demo(password='Farina-Forte-8842')
+        self.assertTrue(User.objects.get().check_password('Farina-Forte-8842'))
+
+    def test_refuses_weak_choices(self):
+        for wrong in ({'path': 'gestione'}, {'path': 'recensioni'}, {'path': 'corto'}, {'path': 'con spazio 123'}, {'path': 'a/b/c/d/e/f'},
+                      {'password': ''}, {'password': 'password'}, {'password': '1234567890'}, {'password': 'staff'}, {'demo': False}):
+            with self.assertRaises(CommandError, msg=wrong):
+                self.run_demo(**wrong)
+        self.assertFalse(User.objects.exists())

@@ -4,6 +4,7 @@
   <title>{% block title %}Gestione{% endblock %} · {{ locale.name }}</title>
   <link rel="icon" href="{% static 'img/icona.svg' %}" type="image/svg+xml"><link rel="stylesheet" href="{% static 'css/site.css' %}"></head>
 <body class="staff"><a class="skip" href="#contenuto">Vai al contenuto</a>
+{% if demo %}<p class="demo">Sito dimostrativo: questa pizzeria non esiste. Le prenotazioni non sono vere e si cancellano da sole: non scrivere dati personali.</p>{% endif %}
 <header class="top"><div class="wrap"><a class="brand" href="{% url 'dashboard' %}">Gestione</a>
 {% if user.is_staff %}<nav aria-label="Gestione"><a href="{% url 'manage_bookings' %}">Prenotazioni</a><a href="{% url 'manage_menu' %}">Menù e prezzi</a><a href="{% url 'manage_reviews' %}">Recensioni</a><a href="{% url 'manage_messages' %}">Messaggi</a><a href="{% url 'manage_hours' %}">Orari</a><a href="{% url 'manage_settings' %}">Impostazioni</a><a href="{% url 'home' %}">Sito</a>
 <form method="post" action="{% url 'manage_logout' %}">{% csrf_token %}<button class="link">Esci</button></form></nav>{% endif %}</div></header>
