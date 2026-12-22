@@ -5,6 +5,7 @@ Si blocca l'indirizzo e non l'account: altrimenti chiunque potrebbe chiudere fuo
 """
 import logging
 from datetime import timedelta
+from ipaddress import ip_address, ip_network
 
 from django.conf import settings
 from django.contrib import messages
@@ -26,6 +27,18 @@ TOO_MANY = 'Troppi tentativi: riprova tra 15 minuti.'
 
 
 def client_ip(request):
+    """Una sola connessione IPv6 ha miliardi di indirizzi: si conta la sua rete (/64), non il singolo indirizzo."""
+    ip = _address(request)
+    try:
+        address = ip_address(ip)
+        if address.version == 6:
+            return str(address.ipv4_mapped or ip_network(f'{address}/64', strict=False))
+    except ValueError:
+        pass
+    return ip
+
+
+def _address(request):
     direct = request.META.get(settings.CLIENT_IP_HEADER, '').strip() if settings.CLIENT_IP_HEADER != 'HTTP_' else ''
     if direct:
         return direct[:45]

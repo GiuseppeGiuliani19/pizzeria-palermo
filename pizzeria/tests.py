@@ -17,11 +17,11 @@ from django.core import mail
 from django.core.exceptions import ValidationError
 from django.core.management import CommandError, call_command
 from django.db import connection
-from django.test import TestCase, override_settings
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from . import services
+from . import accessi, services
 from .models import (AccessAlert, Attempt, FailedLogin, Booking, Category, Closure, Dish, Locale, Message, OpeningHours, PriceChange, Review,
                      clean_phone)
 
@@ -478,6 +478,19 @@ class ManageTests(Base):
                                 REMOTE_ADDR='203.0.113.5', follow=True)
         self.assertContains(page, 'Attenzione: più di 5 tentativi')
         self.assertContains(page, 'Tentativi di accesso sospetti')
+
+    def test_one_ipv6_network_counts_as_one_address(self):
+        self.client.logout()
+        for n in range(1, 6):  # sempre la stessa connessione, ogni volta con un indirizzo diverso
+            self.client.post('/gestione/accesso/', {'username': 'staff', 'password': 'no'}, REMOTE_ADDR=f'2001:db8:0:1::{n}')
+        for ip, status in (('2001:db8:0:1:aaaa::9', 429), ('2001:db8:0:2::1', 302)):
+            page = self.client.post('/gestione/accesso/', {'username': 'staff', 'password': 'pw-Test-12345'}, REMOTE_ADDR=ip)
+            self.assertEqual(page.status_code, status, ip)
+
+    def test_address_used_for_the_limits(self):
+        for ip, counted in (('203.0.113.5', '203.0.113.5'), ('::ffff:203.0.113.5', '203.0.113.5'),
+                            ('2001:db8:0:1:2:3:4:5', '2001:db8:0:1::/64'), ('non-un-indirizzo', 'non-un-indirizzo'), ('', '')):
+            self.assertEqual(accessi.client_ip(RequestFactory().get('/', REMOTE_ADDR=ip)), counted)
 
     @override_settings(EMAIL_HOST='posta.example.com', ALERT_EMAIL='titolare@example.com')
     def test_alert_by_email(self):
