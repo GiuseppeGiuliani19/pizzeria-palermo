@@ -169,6 +169,14 @@ class BookingTests(Base):
         with self.assertRaisesMessage(services.BookingError, 'già 3'):
             services.book_online(**self.data(time=time(22)))
 
+    def test_one_address_cannot_fill_the_evening(self):
+        for n in range(5):
+            self.assertEqual(self.post(covers=1, phone=f'+39333000001{n}').status_code, 302)
+        self.assertContains(self.post(covers=1, phone='+393330000020'), 'Troppi invii')
+        self.assertEqual(Booking.objects.count(), 5)
+        self.client.defaults['REMOTE_ADDR'] = '203.0.113.7'  # un altro cliente prenota lo stesso
+        self.assertEqual(self.post(covers=1, phone='+393330000021').status_code, 302)
+
     def test_lookup_and_cancel(self):
         booking = self.make()
         good = {'code': f'{booking.code[:4].lower()} {booking.code[4:]}', 'phone': '333 123 4567'}

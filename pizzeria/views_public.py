@@ -43,7 +43,7 @@ def book(request):
     locale = Locale.load()
     if request.method == 'POST':
         form = BookingForm(request.POST, locale=locale)
-        if throttle.blocked(request, 'prenota', 20, 60):
+        if throttle.blocked(request, 'prenota', 5, 60):
             form.is_valid()
             form.add_error(None, TOO_MANY)
         elif form.is_valid():
