@@ -111,7 +111,7 @@ EMAIL_TIMEOUT = 8
 DEFAULT_FROM_EMAIL = os.environ.get('EMAIL_FROM', EMAIL_HOST_USER or 'webmaster@localhost')
 
 # Indirizzi segreti del gestionale e degli account: li sceglie chi pubblica il sito
-STAFF_PATH = os.environ.get('GESTIONE_PATH', 'gestione' if DEBUG else '').strip('/')
+STAFF_PATH = os.environ.get('GESTIONE_PATH', 'gestione' if DEBUG else '').strip(' /')
 if not STAFF_PATH:
     raise RuntimeError('Con DJANGO_DEBUG=0 serve GESTIONE_PATH: un indirizzo difficile da indovinare per il gestionale')
 ADMIN_PATH = os.environ.get('ADMIN_PATH', 'admin' if DEBUG else '').strip('/')

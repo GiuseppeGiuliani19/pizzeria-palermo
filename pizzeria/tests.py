@@ -585,3 +585,12 @@ class DemoTests(TestCase):
             with self.assertRaises(CommandError, msg=wrong):
                 self.run_demo(**wrong)
         self.assertFalse(User.objects.exists())
+
+    def test_lists_every_problem_without_showing_the_values(self):
+        with self.assertRaises(CommandError) as caught:
+            self.run_demo(path='il mio', password='zq7')
+        text = str(caught.exception)
+        for part in ('almeno 8 caratteri, ora sono 6', 'niente spazi', 'STAFF_PASSWORD: servono almeno 8 caratteri, ora sono 3'):
+            self.assertIn(part, text)
+        self.assertNotIn('il mio', text)
+        self.assertNotIn('zq7', text)
