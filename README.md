@@ -1,5 +1,7 @@
 # Pizzeria a Palermo: sito e gestionale
 
+**[Prova la demo](https://pizzeria-palermo.onrender.com/)** (la prima apertura può richiedere un minuto)
+
 Un solo progetto Django per il sito che vedono i clienti e il gestionale che usa il locale.
 Nome, indirizzo, prezzi, allergeni e recensioni di partenza sono **esempi inventati**: si cambiano tutti dal gestionale.
 
