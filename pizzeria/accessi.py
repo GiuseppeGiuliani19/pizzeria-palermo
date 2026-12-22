@@ -42,16 +42,20 @@ def login_blocked(request):
     return recent(ip=client_ip(request)) >= LIMIT
 
 
-def note_failure(request, username):
+def note_attempt(request, username):
     ip, username = client_ip(request), str(username or '').replace('\0', '')[:150]
     if recent(ip=ip) >= MAX_ROWS:
-        return
+        return None
     now = timezone.now()
     old = now - KEEP
     FailedLogin.objects.filter(created_at__lt=old).delete()
     AccessAlert.objects.filter(created_at__lt=old).delete()
-    FailedLogin.objects.create(ip=ip, username=username, created_at=now)
-    # Anche tanti indirizzi diversi contro lo stesso account fanno scattare l'avviso
+    return FailedLogin.objects.create(ip=ip, username=username, created_at=now)
+
+
+def report(request, username):
+    """Avvisa al sesto errore: dallo stesso indirizzo, o da indirizzi diversi contro lo stesso account."""
+    ip, username = client_ip(request), str(username or '').replace('\0', '')[:150]
     if to_report(ip=ip) or (username and to_report(username=username)):
         alert(ip, username)
 
@@ -62,7 +66,11 @@ def to_report(**who):
 
 
 def alert(ip, username):
-    AccessAlert.objects.create(ip=ip, username=username, created_at=timezone.now())
+    now = timezone.now()
+    new = AccessAlert.objects.create(ip=ip, username=username, created_at=now)
+    if AccessAlert.objects.filter(ip=ip, username=username, created_at__gte=now - WINDOW, pk__lt=new.pk).exists():
+        new.delete()  # molte richieste nello stesso istante: basta il primo avviso
+        return
     logger.warning('Più di %s accessi falliti: indirizzo %s, utente %r', LIMIT, ip, username)
     if not settings.EMAIL_HOST:
         return
@@ -80,18 +88,25 @@ class ThrottledLogin:
     """Primo backend: ferma ogni accesso dall'indirizzo bloccato, anche dall'amministrazione. Non carica utenti."""
 
     def authenticate(self, request, **credentials):
-        if request is not None and login_blocked(request):
+        if request is None:
+            return
+        # Si conta prima di controllare la password: cento richieste nello stesso istante non passano tutte
+        request.login_attempt = note_attempt(request, credentials.get('username'))
+        request.login_stopped = recent(ip=client_ip(request)) > LIMIT
+        if request.login_stopped:
             raise PermissionDenied
 
 
 @receiver(user_login_failed)
 def count_failure(sender, credentials=None, request=None, **kwargs):
     if request is not None:
-        note_failure(request, (credentials or {}).get('username'))
+        report(request, (credentials or {}).get('username'))
 
 
 @receiver(user_logged_in)
 def tell_owner(sender, request, user, **kwargs):
+    if getattr(request, 'login_attempt', None):
+        request.login_attempt.delete()  # la password era giusta: non è un errore
     if not hasattr(request, '_messages'):
         return
     mine = AccessAlert.objects.filter(username=user.get_username(), seen=False)
@@ -111,6 +126,12 @@ def tell_owner(sender, request, user, **kwargs):
 class LoginForm(AuthenticationForm):
     def clean(self):
         if self.request is not None and login_blocked(self.request):
-            note_failure(self.request, self.cleaned_data.get('username'))
+            note_attempt(self.request, self.cleaned_data.get('username'))
+            report(self.request, self.cleaned_data.get('username'))
             raise ValidationError(TOO_MANY)
         return super().clean()
+
+    def get_invalid_login_error(self):
+        if getattr(self.request, 'login_stopped', False):
+            return ValidationError(TOO_MANY)
+        return super().get_invalid_login_error()

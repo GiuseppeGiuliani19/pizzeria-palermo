@@ -22,7 +22,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from . import services
-from .models import (AccessAlert, Attempt, Booking, Category, Closure, Dish, Locale, Message, OpeningHours, PriceChange, Review,
+from .models import (AccessAlert, Attempt, FailedLogin, Booking, Category, Closure, Dish, Locale, Message, OpeningHours, PriceChange, Review,
                      clean_phone)
 
 Status = Booking.Status
@@ -489,6 +489,13 @@ class ManageTests(Base):
         dump = '\n'.join(connection.connection.iterdump())
         for secret in ('pw-Test-12345', 'PasswordProvata!'):
             self.assertNotIn(secret, dump)
+
+    def test_right_passwords_are_not_errors(self):
+        for _ in range(12):
+            self.client.logout()
+            self.client.post('/gestione/accesso/', {'username': 'staff', 'password': 'pw-Test-12345'})
+            self.assertIn('_auth_user_id', self.client.session)
+        self.assertFalse(FailedLogin.objects.exists())
 
     def test_admin_login_counts_too(self):
         self.client.logout()
