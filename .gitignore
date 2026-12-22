@@ -7,3 +7,5 @@ venv/
 *.sqlite3-*
 staticfiles/
 .env
+.env.*
+!.env.example
