@@ -38,8 +38,8 @@
       {% if locale.whatsapp %}<a href="{{ locale.whatsapp_link }}" rel="noopener">WhatsApp</a><br>{% endif %}
       {% if locale.email %}<a href="mailto:{{ locale.email }}">{{ locale.email }}</a><br>{% endif %}
       {% if locale.instagram %}<a href="{{ locale.instagram }}" rel="noopener">Instagram</a>{% endif %}</div>
-    <div><a href="{% url 'booking_lookup' %}">La mia prenotazione</a><br><a href="{% url 'privacy' %}">Privacy</a><br>
-      <a href="{% url 'dashboard' %}">Area staff</a></div>
+    <div><a href="{% url 'booking_lookup' %}">La mia prenotazione</a><br><a href="{% url 'privacy' %}">Privacy</a>
+      {% if user.is_staff %}<br><a href="{% url 'dashboard' %}">Area staff</a>{% endif %}</div>
   </div>
 </footer>
 <script src="{% static 'js/site.js' %}" defer></script>

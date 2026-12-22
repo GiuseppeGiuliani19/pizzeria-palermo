@@ -75,7 +75,7 @@ USE_I18N = USE_TZ = True
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
-AUTHENTICATION_BACKENDS = ['pizzeria.throttle.ThrottledLogin', 'django.contrib.auth.backends.ModelBackend']
+AUTHENTICATION_BACKENDS = ['pizzeria.accessi.ThrottledLogin', 'django.contrib.auth.backends.ModelBackend']
 LOGIN_URL = 'manage_login'
 LOGIN_REDIRECT_URL = 'dashboard'
 LOGOUT_REDIRECT_URL = 'home'
@@ -100,3 +100,13 @@ EMAIL_USE_TLS = EMAIL_PORT == 587
 EMAIL_USE_SSL = EMAIL_PORT == 465
 EMAIL_TIMEOUT = 8
 DEFAULT_FROM_EMAIL = os.environ.get('EMAIL_FROM', EMAIL_HOST_USER or 'webmaster@localhost')
+
+# Indirizzi segreti del gestionale e degli account: li sceglie chi pubblica il sito
+STAFF_PATH = os.environ.get('GESTIONE_PATH', 'gestione' if DEBUG else '').strip('/')
+if not STAFF_PATH:
+    raise RuntimeError('Con DJANGO_DEBUG=0 serve GESTIONE_PATH: un indirizzo difficile da indovinare per il gestionale')
+ADMIN_PATH = os.environ.get('ADMIN_PATH', 'admin' if DEBUG else '').strip('/')
+# Chi riceve per email gli avvisi sui tentativi di accesso
+ALERT_EMAIL = os.environ.get('ALERT_EMAIL', '')
+
+os.umask(0o077)  # database e file creati dal sito leggibili solo dal suo utente

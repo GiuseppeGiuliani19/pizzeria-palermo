@@ -1,3 +1,5 @@
+from django.conf import settings
+
 CSP = "; ".join([
     "default-src 'self'", "img-src 'self' data:", "object-src 'none'", "base-uri 'self'",
     "form-action 'self'", "frame-ancestors 'none'",
@@ -13,7 +15,7 @@ class SecurityHeaders:
     def __call__(self, request):
         response = self.get_response(request)
         response.headers.setdefault('Content-Security-Policy', CSP)
-        if request.path.startswith(('/gestione/', '/prenotazione/')):
+        if request.path.startswith((f'/{settings.STAFF_PATH}/', '/prenotazione/')):
             response.headers['Cache-Control'] = 'no-store'
             response.headers['X-Robots-Tag'] = 'noindex'
         return response

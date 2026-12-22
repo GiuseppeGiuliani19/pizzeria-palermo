@@ -5,7 +5,6 @@ from functools import wraps
 
 import segno
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
@@ -18,19 +17,19 @@ from django.utils.dateparse import parse_date
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from . import services, throttle
+from . import accessi, services
 from .forms import (CategoryForm, ClosureForm, DishForm, HoursFormSet, LocaleForm, LoginForm, PriceForm, ReplyForm, StaffBookingForm)
-from .models import WEEKDAYS, Booking, Category, Closure, Dish, Locale, Message, OpeningHours, Review
+from .models import WEEKDAYS, AccessAlert, Booking, Category, Closure, Dish, Locale, Message, OpeningHours, Review
 
 Status = Booking.Status
 
 
 def staff(view):
+    """A chi non è dello staff si risponde "pagina non trovata": così il gestionale non si scopre per tentativi."""
     @wraps(view)
-    @login_required
     def wrapper(request, *args, **kwargs):
         if not request.user.is_staff:
-            raise PermissionDenied
+            raise Http404
         return view(request, *args, **kwargs)
     return wrapper
 
@@ -46,12 +45,11 @@ class Login(LoginView):
     template_name = 'gestione/login.html'
     authentication_form = LoginForm
 
-    def post(self, request, *args, **kwargs):
-        if throttle.blocked(request, **throttle.LOGIN):
-            form = self.get_form()
-            form.errors['__all__'] = form.error_class(['Troppi tentativi: riprova tra 15 minuti.'])
-            return self.render_to_response(self.get_context_data(form=form), status=429)
-        return super().post(request, *args, **kwargs)
+    def form_invalid(self, form):
+        response = super().form_invalid(form)
+        if accessi.login_blocked(self.request):
+            response.status_code = 429
+        return response
 
 
 def with_no_shows(bookings):
@@ -89,6 +87,7 @@ def dashboard(request):
                   'no_show': round(100 * missing.get('n', 0) / seen) if seen else None},
         'weekdays': [(name, weekdays[number]) for number, name in WEEKDAYS], 'weekday_max': max(weekdays) or 1,
         'new_reviews': Review.objects.filter(status=Review.Status.PENDING).count(),
+        'alerts': AccessAlert.objects.filter(created_at__gte=timezone.now() - timedelta(days=7))[:20],
         'new_messages': Message.objects.filter(read=False).count(), 'seats': locale.seats})
 
 

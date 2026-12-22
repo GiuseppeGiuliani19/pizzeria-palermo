@@ -1,23 +1,28 @@
 import csv
 import io
 import json
+import os
 import random
 import re
+import subprocess
+import sys
 import uuid
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from unittest import mock
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core import mail
 from django.core.exceptions import ValidationError
 from django.core.management import CommandError, call_command
+from django.db import connection
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from . import services
-from .models import (Attempt, Booking, Category, Closure, Dish, Locale, Message, OpeningHours, PriceChange, Review,
+from .models import (AccessAlert, Attempt, Booking, Category, Closure, Dish, Locale, Message, OpeningHours, PriceChange, Review,
                      clean_phone)
 
 Status = Booking.Status
@@ -185,13 +190,32 @@ class BookingTests(Base):
 
     def test_lookup_is_throttled(self):
         booking = self.make()
-        for _ in range(10):
+        for _ in range(5):
             self.client.post('/prenotazione/', {'code': 'AAAAAAAA', 'phone': '3331234567'})
-        self.assertContains(self.client.post('/prenotazione/', {'code': booking.code, 'phone': '3331234567'}), 'Troppi invii')
+        self.assertFalse(AccessAlert.objects.exists())
+        with self.assertLogs('accessi', 'WARNING'):
+            for _ in range(4):
+                page = self.client.post('/prenotazione/', {'code': booking.code, 'phone': '3331234567'})
+                self.assertContains(page, 'Troppi invii')
+        self.assertEqual(AccessAlert.objects.count(), 1)
+
+    def test_customers_see_only_their_own_booking(self):
+        mine, other = self.make(name='Rosalia'), self.make(name='Santina', phone='3339999999')
+        page = self.client.post('/prenotazione/', {'code': mine.code, 'phone': mine.phone}, follow=True)
+        self.assertContains(page, mine.code)
+        self.assertNotContains(page, other.code)
+        self.assertNotContains(page, 'Santina')
+        # Codice giusto e telefono di un altro, numeri al posto del codice segreto: niente
+        self.assertNotContains(self.client.post('/prenotazione/', {'code': other.code, 'phone': mine.phone}, follow=True), 'Santina')
+        for guess in (other.pk, other.code, other.token[:-1], other.token.swapcase()):
+            for method, page in ((self.client.get, ''), (self.client.post, 'annulla/'), (self.client.get, 'calendario.ics')):
+                self.assertEqual(method(f'/prenotazione/{guess}/{page}').status_code, 404, (guess, page))
+        other.refresh_from_db()
+        self.assertTrue(other.is_active)
 
     @override_settings(BEHIND_PROXY=True)
     def test_throttle_uses_the_address_added_by_the_proxy(self):
-        for n in range(10):
+        for n in range(5):
             self.client.post('/prenotazione/', {'code': 'A', 'phone': '3331234567'}, HTTP_X_FORWARDED_FOR=f'9.9.9.{n}, 1.1.1.1')
         blocked = self.client.post('/prenotazione/', {'code': 'A', 'phone': '3331234567'}, HTTP_X_FORWARDED_FOR='8.8.8.8, 1.1.1.1')
         self.assertContains(blocked, 'Troppi invii')
@@ -291,19 +315,20 @@ class ManageTests(Base):
         self.client.force_login(self.staff)
 
     def test_everything_is_closed_to_others(self):
-        from .urls import urlpatterns
-        User.objects.create_user('cliente', password='pw-Test-12345')
-        for pattern in urlpatterns:
+        from .urls import staff
+        cliente = User.objects.create_user('cliente', password='pw-Test-12345')
+        self.assertGreater(len(staff), 20)
+        for pattern in staff:
             path = str(pattern.pattern)
-            if not path.startswith('gestione/') or path in ('gestione/accesso/', 'gestione/uscita/'):
+            if path in ('accesso/', 'uscita/'):
                 continue
-            url = '/' + path.replace('<int:pk>', '1').replace('<str:kind>', 'piatto')
+            url = '/gestione/' + path.replace('<int:pk>', '1').replace('<str:kind>', 'piatto')
             self.client.logout()
             for method in (self.client.get, self.client.post):
-                self.assertRedirects(method(url), f'/gestione/accesso/?next={url}', fetch_redirect_response=False)
-            self.client.login(username='cliente', password='pw-Test-12345')
+                self.assertEqual(method(url).status_code, 404, url)
+            self.client.force_login(cliente)
             for method in (self.client.get, self.client.post):
-                self.assertEqual(method(url).status_code, 403, url)
+                self.assertEqual(method(url).status_code, 404, url)
 
     def test_status_changes(self):
         booking = self.make(covers=8)
@@ -416,16 +441,58 @@ class ManageTests(Base):
 
     def test_login_is_throttled(self):
         self.client.logout()
-        for _ in range(10):
+        for _ in range(5):
             self.client.post('/gestione/accesso/', {'username': 'staff', 'password': 'no'})
+        self.assertFalse(AccessAlert.objects.exists())
         response = self.client.post('/gestione/accesso/', {'username': 'staff', 'password': 'pw-Test-12345'})
         self.assertEqual(response.status_code, 429)
         self.client.post('/admin/login/', {'username': 'staff', 'password': 'pw-Test-12345'})
         self.assertNotIn('_auth_user_id', self.client.session)
+        self.assertEqual(AccessAlert.objects.count(), 1)
+        # Da un altro indirizzo si entra, e si viene avvisati
+        page = self.client.post('/gestione/accesso/', {'username': 'staff', 'password': 'pw-Test-12345'},
+                                REMOTE_ADDR='203.0.113.5', follow=True)
+        self.assertContains(page, 'Attenzione: più di 5 tentativi')
+        self.assertContains(page, 'Tentativi di accesso sospetti')
+
+    @override_settings(EMAIL_HOST='posta.example.com', ALERT_EMAIL='titolare@example.com')
+    def test_alert_by_email(self):
+        self.client.logout()
+        for _ in range(9):
+            self.client.post('/gestione/accesso/', {'username': 'staff', 'password': 'no'})
+        self.assertEqual([m.to for m in mail.outbox], [['titolare@example.com']])
+
+    def test_nothing_public_reveals_the_back_office(self):
+        self.client.logout()
+        for url in ('/', '/menu/', '/prenota/', '/contatti/', '/recensioni/', '/privacy/', '/robots.txt', '/gestione/', '/x/'):
+            text = self.client.get(url).content.decode()
+            self.assertNotIn('gestione/', text, url)
+            self.assertNotIn('admin', text, url)
+
+    def test_production_needs_secret_addresses(self):
+        code = ("import django; django.setup(); from django.urls import is_valid_path; "
+                "print(*[bool(is_valid_path(p)) for p in ('/gestione/accesso/', '/admin/login/', '/retro-9f3k/accesso/', '/retro-9f3k/')])")
+        env = {**os.environ, 'DJANGO_SETTINGS_MODULE': 'config.settings', 'DJANGO_DEBUG': '0', 'DJANGO_SECRET_KEY': 'x' * 60,
+               'DJANGO_ALLOWED_HOSTS': 'testserver', 'GESTIONE_PATH': '', 'ADMIN_PATH': ''}
+
+        def run():
+            return subprocess.run([sys.executable, '-W', 'ignore', '-c', code], env=env, cwd=settings.BASE_DIR, capture_output=True, text=True)
+        self.assertIn('GESTIONE_PATH', run().stderr)
+        env.update(GESTIONE_PATH='retro-9f3k', DB_PATH=':memory:')
+        done = run()
+        self.assertEqual(done.stdout.strip(), 'False False True True', done.stderr[-500:])
+
+    def test_passwords_are_stored_only_as_hashes(self):
+        self.client.logout()
+        self.client.post('/gestione/accesso/', {'username': 'staff', 'password': 'PasswordProvata!'})
+        self.assertTrue(User.objects.get(username='staff').password.startswith('pbkdf2_sha256$'))
+        dump = '\n'.join(connection.connection.iterdump())
+        for secret in ('pw-Test-12345', 'PasswordProvata!'):
+            self.assertNotIn(secret, dump)
 
     def test_admin_login_counts_too(self):
         self.client.logout()
-        for _ in range(10):
+        for _ in range(5):
             self.client.post('/admin/login/', {'username': 'staff', 'password': 'no'})
         self.assertEqual(self.client.post('/gestione/accesso/', {}).status_code, 429)
 

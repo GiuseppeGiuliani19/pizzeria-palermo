@@ -315,3 +315,28 @@ class Attempt(models.Model):
 
     class Meta:
         indexes = [models.Index(fields=['key', 'created_at'])]
+
+
+class FailedLogin(models.Model):
+    """Accessi falliti degli ultimi 30 giorni. La password provata non si salva mai."""
+    ip = models.CharField('indirizzo', max_length=45)
+    username = models.CharField('nome utente', max_length=150)
+    created_at = models.DateTimeField('quando', default=timezone.now, db_index=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['ip', 'created_at']), models.Index(fields=['username', 'created_at'])]
+
+
+class AccessAlert(models.Model):
+    """Più di 5 tentativi falliti di fila."""
+    ip = models.CharField('indirizzo', max_length=45)
+    username = models.CharField('nome utente', max_length=150)
+    created_at = models.DateTimeField('quando', default=timezone.now)
+    seen = models.BooleanField('visto dal titolare', default=False)
+
+    class Meta:
+        ordering = ('-created_at', '-pk')
+        verbose_name, verbose_name_plural = 'avviso di accesso', 'avvisi di accesso'
+
+    def __str__(self):
+        return f'{self.username} da {self.ip}'

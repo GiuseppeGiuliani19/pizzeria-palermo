@@ -1,10 +1,10 @@
 from datetime import timedelta
 
 from django import forms
-from django.contrib.auth.forms import AuthenticationForm
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
+from . import accessi
 from .models import (ALLERGENS, Booking, Category, Closure, Dish, Locale, Message, OpeningHours, Review, clean_phone)
 
 
@@ -24,7 +24,7 @@ class PlainLabels:
         super().__init__(*args, **kwargs)
 
 
-class LoginForm(PlainLabels, AuthenticationForm):
+class LoginForm(PlainLabels, accessi.LoginForm):
     pass
 
 

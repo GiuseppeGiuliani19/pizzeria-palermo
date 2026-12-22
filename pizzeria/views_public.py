@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST, require_safe
 
-from . import services, throttle
+from . import accessi, services, throttle
 from .forms import BookingForm, LookupForm, MessageForm, ReviewForm, SlotForm
 from .models import ALLERGENS, Booking, Category, Closure, Dish, Locale, Review
 
@@ -105,7 +105,10 @@ def booking_calendar(request, token):
 def booking_lookup(request):
     form = LookupForm(request.POST or None)
     if request.method == 'POST':
-        if throttle.blocked(request, 'cerca', 10, 15):
+        if throttle.blocked(request, 'cerca', accessi.LIMIT, 15):
+            if not throttle.blocked(request, 'cerca', accessi.LIMIT + 1, 15):  # sesto tentativo: un solo avviso
+                throttle.record(request, 'cerca')
+                accessi.alert(accessi.client_ip(request), 'codice di una prenotazione')
             form.is_valid()
             form.add_error(None, TOO_MANY)
         elif form.is_valid():
@@ -163,5 +166,5 @@ def privacy(request):
 
 @require_safe
 def robots(request):
-    return HttpResponse('User-agent: *\nDisallow: /gestione/\nDisallow: /admin/\nDisallow: /prenotazione/\n',
+    return HttpResponse('User-agent: *\nDisallow: /prenotazione/\n',
                         content_type='text/plain')

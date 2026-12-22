@@ -3,7 +3,7 @@
 Un solo progetto Django per il sito che vedono i clienti e il gestionale che usa il locale.
 Nome, indirizzo, prezzi, allergeni e recensioni di partenza sono **esempi inventati**: si cambiano tutti dal gestionale.
 
-| Sito | Gestionale (`/gestione/`) |
+| Sito | Gestionale |
 |---|---|
 | Home con stato aperto/chiuso | Giornata di oggi, persone sedute ora per ora, ultimi 30 giorni |
 | Menù con prezzi, ricerca, filtro per allergeni | Piatti, categorie, esaurito con un clic, storico e aggiornamento dei prezzi, QR per i tavoli |
@@ -22,7 +22,7 @@ Nome, indirizzo, prezzi, allergeni e recensioni di partenza sono **esempi invent
     python manage.py createsuperuser
     python manage.py runserver
 
-Sito: <http://localhost:8000>. Gestionale: <http://localhost:8000/gestione/>.
+Sito: <http://localhost:8000>. Gestionale: <http://localhost:8000/gestione/accesso/>.
 Per dare l'accesso a un'altra persona: `/admin/` → Utenti, spuntando «Privilegi di staff».
 
 Test: `python manage.py test --parallel`
@@ -45,14 +45,24 @@ Su un server Linux (`gunicorn` non funziona su Windows):
 | `DJANGO_ALLOWED_HOSTS` | Dominio, per esempio `pizzeria.it` |
 | `DJANGO_CSRF_ORIGINS` | Indirizzo con HTTPS, per esempio `https://pizzeria.it` |
 | `BEHIND_PROXY=1` | Solo se davanti c'è un proxy che imposta `X-Forwarded-For` |
+| `GESTIONE_PATH` | Obbligatoria: indirizzo segreto del gestionale, per esempio `retro-7f3k` |
+| `ADMIN_PATH` | Indirizzo segreto della gestione degli account; senza, è spenta |
+| `ALERT_EMAIL` | Facoltativa: chi riceve gli avvisi sui tentativi di accesso |
 | `DB_PATH` | Posizione del database, su un disco che non si cancella |
-| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASSWORD`, `EMAIL_FROM` | Facoltative: email di conferma |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASSWORD`, `EMAIL_FROM` | Facoltative: email di conferma e avvisi |
 
     python manage.py migrate
     python manage.py collectstatic --noinput
     gunicorn config.wsgi --workers 2
 
 Una volta al giorno: `python manage.py pulisci_dati` (toglie i dati personali scaduti) e una copia del file del database.
+
+## Sicurezza
+
+- Il gestionale non è linkato da nessuna parte e risponde «pagina non trovata» a chi non è dello staff: si entra solo da `/<GESTIONE_PATH>/accesso/`.
+- Dopo 5 password sbagliate in 15 minuti l'indirizzo viene bloccato. Dal sesto tentativo parte un avviso: si vede nella pagina «Oggi», lo riceve il titolare dell'account al prossimo accesso e arriva per email se è configurata. Lo stesso vale per chi prova i codici delle prenotazioni.
+- Il cliente vede solo la propria prenotazione, con il collegamento segreto oppure con codice e telefono.
+- Nel database le password sono solo hash (PBKDF2); chiavi e password dei servizi stanno solo nelle variabili d'ambiente.
 
 ## Prima di aprire al pubblico
 

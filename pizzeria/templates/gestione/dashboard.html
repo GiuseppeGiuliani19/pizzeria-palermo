@@ -6,4 +6,5 @@
 <section><h2>Oggi</h2>{% include 'gestione/_bookings.html' with rows=bookings show_date=False %}</section>
 {% if load %}<section class="card"><h2>Persone sedute, ora per ora</h2><div class="bars">{% for hour in load %}<label>{{ hour.label }} <meter min="0" max="{{ seats }}" value="{{ hour.covers }}">{{ hour.covers }}</meter> {{ hour.covers }} su {{ seats }}</label>{% endfor %}</div></section>{% endif %}
 <section class="card"><h2>Ultimi 30 giorni</h2><p>{{ month.bookings }} prenotazioni, {{ month.covers }} persone venute{% if month.no_show is not None %}, {{ month.no_show }}% di mancati arrivi{% endif %}.</p>
-<div class="bars">{% for day, covers in weekdays %}<label>{{ day }} <meter min="0" max="{{ weekday_max }}" value="{{ covers }}">{{ covers }}</meter> {{ covers }}</label>{% endfor %}</div></section>{% endblock %}
+<div class="bars">{% for day, covers in weekdays %}<label>{{ day }} <meter min="0" max="{{ weekday_max }}" value="{{ covers }}">{{ covers }}</meter> {{ covers }}</label>{% endfor %}</div></section>
+{% if alerts %}<section class="card"><h2>Tentativi di accesso sospetti</h2><p>Più di 5 password o codici sbagliati di fila, negli ultimi 7 giorni.</p><ul>{% for alert in alerts %}<li>{{ alert.created_at|date:'d/m H:i' }} · {{ alert.username|default:'nome vuoto' }} · indirizzo {{ alert.ip }}</li>{% endfor %}</ul></section>{% endif %}{% endblock %}
